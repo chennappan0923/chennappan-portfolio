@@ -8,6 +8,28 @@ service cloud.firestore {
         && request.auth.token.email == 'chennaoct111020@gmail.com';
     }
 
+    function isValidDevice(device) {
+      return device in ['desktop', 'tablet', 'mobile'];
+    }
+
+    function isValidEventName(name) {
+      return name in [
+        'page_view',
+        'session_start',
+        'session_end',
+        'project_view',
+        'resume_download',
+        'contact_form_start',
+        'contact_form_submit',
+        'email_click',
+        'linkedin_click',
+        'github_click',
+        'navigation_click',
+        'theme_change',
+        'external_link_click'
+      ];
+    }
+
     // Public website settings (readable by all, editable only by verified admin)
     match /websiteSettings/{docId} {
       allow read: if true;
@@ -35,27 +57,70 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Admin-only real-time visitor & enquiry notifications (never readable by public)
+    // Admin-only real-time notifications: public can only create strictly validated alerts; never read/update/delete
     match /adminNotifications/{notificationId} {
       allow read, update, delete: if isAdmin();
-      allow create: if false;
+      allow create: if request.resource.data.keys().hasOnly([
+          'type', 'title', 'summary', 'anonymousVisitorId', 'sessionId',
+          'pagePath', 'deviceCategory', 'browser', 'os', 'country',
+          'referrer', 'read', 'createdAt', 'expiresAt'
+        ])
+        && request.resource.data.type in ['visitor_arrived', 'resume_download', 'contact_enquiry']
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 160
+        && request.resource.data.summary is string
+        && request.resource.data.summary.size() <= 240
+        && request.resource.data.read == false;
     }
 
-    // Contact enquiries: created strictly via trusted Cloud Function (Admin SDK)
+    // Contact enquiries: private to admin; public may only create validated 'new' submissions
     match /contactMessages/{messageId} {
       allow read, update, delete: if isAdmin();
-      allow create: if false;
+      allow create: if request.resource.data.keys().hasOnly([
+          'name', 'email', 'company', 'subject', 'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.status == 'new'
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.email is string
+        && request.resource.data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && request.resource.data.email.size() <= 150
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() >= 3
+        && request.resource.data.subject.size() <= 150
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 10
+        && request.resource.data.message.size() <= 3000;
     }
 
-    // Private analytics & rate-limit collections: written strictly via Cloud Functions
+    // Private aggregated analytics: written strictly via Cloud Functions
     match /analyticsDaily/{dateId} {
       allow read: if isAdmin();
       allow write: if false;
     }
 
+    // Visitor events: private to admin; public can only create strictly validated anonymous events
     match /visitorEvents/{eventId} {
-      allow read: if isAdmin();
-      allow write: if false;
+      allow read, update, delete: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly([
+          'eventName', 'anonymousVisitorId', 'sessionId', 'pagePath',
+          'deviceCategory', 'browser', 'os', 'referrer',
+          'utmSource', 'utmMedium', 'utmCampaign', 'projectSlug',
+          'label', 'engagementSeconds', 'timestampMs', 'createdAt'
+        ])
+        && isValidEventName(request.resource.data.eventName)
+        && request.resource.data.anonymousVisitorId is string
+        && request.resource.data.anonymousVisitorId.size() >= 4
+        && request.resource.data.anonymousVisitorId.size() <= 64
+        && request.resource.data.sessionId is string
+        && request.resource.data.sessionId.size() >= 4
+        && request.resource.data.sessionId.size() <= 64
+        && request.resource.data.pagePath is string
+        && request.resource.data.pagePath.size() <= 150
+        && isValidDevice(request.resource.data.deviceCategory)
+        && request.resource.data.timestampMs is int;
     }
 
     match /visitorSessions/{sessionId} {

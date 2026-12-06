@@ -3,6 +3,7 @@ import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { logEvent } from 'firebase/analytics';
 import { onDisconnect, ref, remove, serverTimestamp, set, update } from 'firebase/database';
+import { addDoc, collection, serverTimestamp as firestoreServerTimestamp } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { filter } from 'rxjs';
 import {
@@ -186,7 +187,56 @@ export class AnalyticsService {
       );
       await ingest(payload);
     } catch {
-      // Fail gracefully without interrupting user navigation
+      // Fallback for Spark plan / environments where Cloud Functions are not deployed yet
+      await this.writeValidatedFallbackEvent(payload);
+    }
+  }
+
+  private async writeValidatedFallbackEvent(payload: VisitorEventPayload): Promise<void> {
+    try {
+      const eventDoc: Record<string, unknown> = {
+        eventName: payload.eventName,
+        anonymousVisitorId: payload.anonymousVisitorId,
+        sessionId: payload.sessionId,
+        pagePath: payload.pagePath,
+        deviceCategory: payload.deviceCategory,
+        browser: payload.browser,
+        os: payload.os,
+        referrer: payload.referrer,
+        utmSource: payload.utmSource,
+        utmMedium: payload.utmMedium,
+        utmCampaign: payload.utmCampaign,
+        projectSlug: payload.projectSlug ?? null,
+        label: payload.label ?? null,
+        engagementSeconds: payload.engagementSeconds ?? 0,
+        timestampMs: payload.timestampMs,
+        createdAt: firestoreServerTimestamp()
+      };
+      await addDoc(collection(this.fb.firestore, 'visitorEvents'), eventDoc);
+
+      if (payload.eventName === 'session_start' || payload.eventName === 'resume_download') {
+        const isResume = payload.eventName === 'resume_download';
+        const region = this.getApproximateTimezoneRegion();
+        await addDoc(collection(this.fb.firestore, 'adminNotifications'), {
+          type: isResume ? 'resume_download' : 'visitor_arrived',
+          title: isResume ? 'Resume downloaded' : `New visitor on ${payload.pagePath}`,
+          summary: `${payload.deviceCategory} • ${payload.browser} (${payload.os}) • ${region}${
+            payload.referrer ? ` • Ref: ${payload.referrer}` : ''
+          }`.slice(0, 240),
+          anonymousVisitorId: payload.anonymousVisitorId,
+          sessionId: payload.sessionId,
+          pagePath: payload.pagePath,
+          deviceCategory: payload.deviceCategory,
+          browser: payload.browser,
+          os: payload.os,
+          country: region,
+          referrer: payload.referrer,
+          read: false,
+          createdAt: firestoreServerTimestamp()
+        });
+      }
+    } catch {
+      // Fail gracefully if Firestore rules are not deployed yet
     }
   }
 

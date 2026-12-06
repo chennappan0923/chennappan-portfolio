@@ -274,17 +274,20 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     const startStr = start.toISOString().slice(0, 10);
     const endStr = end.toISOString().slice(0, 10);
 
-    try {
-      const [daily, projects, newMsgs] = await Promise.all([
-        this.adminData.getDailyAnalyticsRange(startStr, endStr),
-        this.adminData.listAllProjects(),
-        this.adminData.listContactMessages('new')
-      ]);
-      this.summaries.set(daily);
-      this.needsInitialSeed.set(projects.length === 0);
-      this.newMessagesCount.set(newMsgs.length);
-    } catch {
-      // Errors handled silently if rules/emulator not yet deployed
+    const [dailyRes, projectsRes, newMsgsRes] = await Promise.allSettled([
+      this.adminData.getDailyAnalyticsRange(startStr, endStr),
+      this.adminData.listAllProjects(),
+      this.adminData.listContactMessages('new')
+    ]);
+
+    if (dailyRes.status === 'fulfilled') {
+      this.summaries.set(dailyRes.value);
+    }
+    if (projectsRes.status === 'fulfilled') {
+      this.needsInitialSeed.set(projectsRes.value.length === 0);
+    }
+    if (newMsgsRes.status === 'fulfilled') {
+      this.newMessagesCount.set(newMsgsRes.value.length);
     }
   }
 

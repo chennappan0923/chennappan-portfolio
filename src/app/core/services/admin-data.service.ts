@@ -174,13 +174,19 @@ export class AdminDataService {
   // --- Contact Messages ---
   async listContactMessages(statusFilter?: EnquiryStatus | 'all'): Promise<ContactMessageRecord[]> {
     const col = collection(this.fb.firestore, 'contactMessages');
-    const q =
-      statusFilter && statusFilter !== 'all'
-        ? query(col, where('status', '==', statusFilter), orderBy('createdAt', 'desc'), limit(100))
-        : query(col, orderBy('createdAt', 'desc'), limit(100));
+    let snap;
+    try {
+      const q =
+        statusFilter && statusFilter !== 'all'
+          ? query(col, where('status', '==', statusFilter), orderBy('createdAt', 'desc'), limit(100))
+          : query(col, orderBy('createdAt', 'desc'), limit(100));
+      snap = await getDocs(q);
+    } catch {
+      // Fallback if composite index (status + createdAt) is not deployed yet
+      snap = await getDocs(query(col, orderBy('createdAt', 'desc'), limit(100)));
+    }
 
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => {
+    const mapped = snap.docs.map((d) => {
       const data = d.data();
       const createdAt =
         data['createdAt']?.toDate?.()?.toISOString?.() ?? String(data['createdAt'] ?? '');
@@ -195,6 +201,10 @@ export class AdminDataService {
         createdAt
       };
     });
+
+    return statusFilter && statusFilter !== 'all'
+      ? mapped.filter((m) => m.status === statusFilter)
+      : mapped;
   }
 
   async updateMessageStatus(id: string, status: EnquiryStatus): Promise<void> {
@@ -261,26 +271,127 @@ export class AdminDataService {
     );
 
     const snap = await getDocs(q);
-    return snap.docs.map((d) => {
-      const raw = d.data();
-      return {
-        date: d.id,
-        pageViews: Number(raw['pageViews'] ?? 0),
-        totalVisits: Number(raw['totalVisits'] ?? 0),
-        uniqueVisitors: Number(raw['uniqueVisitors'] ?? 0),
-        returningVisitors: Number(raw['returningVisitors'] ?? 0),
-        resumeDownloads: Number(raw['resumeDownloads'] ?? 0),
-        contactEnquiries: Number(raw['contactEnquiries'] ?? 0),
-        totalEngagementSeconds: Number(raw['totalEngagementSeconds'] ?? 0),
-        sessionCount: Number(raw['sessionCount'] ?? 0),
-        pageCounts: (raw['pageCounts'] as Record<string, number>) ?? {},
-        projectViews: (raw['projectViews'] as Record<string, number>) ?? {},
-        deviceCounts: (raw['deviceCounts'] as Record<string, number>) ?? {},
-        browserCounts: (raw['browserCounts'] as Record<string, number>) ?? {},
-        sourceCounts: (raw['sourceCounts'] as Record<string, number>) ?? {},
-        countryCounts: (raw['countryCounts'] as Record<string, number>) ?? {}
-      };
-    });
+    if (!snap.empty) {
+      return snap.docs.map((d) => {
+        const raw = d.data();
+        return {
+          date: d.id,
+          pageViews: Number(raw['pageViews'] ?? 0),
+          totalVisits: Number(raw['totalVisits'] ?? 0),
+          uniqueVisitors: Number(raw['uniqueVisitors'] ?? 0),
+          returningVisitors: Number(raw['returningVisitors'] ?? 0),
+          resumeDownloads: Number(raw['resumeDownloads'] ?? 0),
+          contactEnquiries: Number(raw['contactEnquiries'] ?? 0),
+          totalEngagementSeconds: Number(raw['totalEngagementSeconds'] ?? 0),
+          sessionCount: Number(raw['sessionCount'] ?? 0),
+          pageCounts: (raw['pageCounts'] as Record<string, number>) ?? {},
+          projectViews: (raw['projectViews'] as Record<string, number>) ?? {},
+          deviceCounts: (raw['deviceCounts'] as Record<string, number>) ?? {},
+          browserCounts: (raw['browserCounts'] as Record<string, number>) ?? {},
+          sourceCounts: (raw['sourceCounts'] as Record<string, number>) ?? {},
+          countryCounts: (raw['countryCounts'] as Record<string, number>) ?? {}
+        };
+      });
+    }
+
+    // Fallback aggregation from bounded visitorEvents when Cloud Functions (analyticsDaily) are not deployed
+    return this.aggregateFromRecentVisitorEvents(startDate, endDate);
+  }
+
+  private async aggregateFromRecentVisitorEvents(
+    startDate: string,
+    endDate: string
+  ): Promise<DailyAnalyticsSummary[]> {
+    const startMs = new Date(`${startDate}T00:00:00.000Z`).getTime();
+    const endMs = new Date(`${endDate}T23:59:59.999Z`).getTime();
+
+    const evSnap = await getDocs(
+      query(
+        collection(this.fb.firestore, 'visitorEvents'),
+        where('timestampMs', '>=', startMs),
+        where('timestampMs', '<=', endMs),
+        orderBy('timestampMs', 'asc'),
+        limit(1000)
+      )
+    );
+
+    if (evSnap.empty) {
+      return [];
+    }
+
+    const byDay = new Map<string, DailyAnalyticsSummary>();
+    const visitorsByDay = new Map<string, Set<string>>();
+    const allSeenVisitors = new Set<string>();
+
+    const ensureDay = (dateKey: string): DailyAnalyticsSummary => {
+      let existing = byDay.get(dateKey);
+      if (!existing) {
+        existing = {
+          date: dateKey,
+          pageViews: 0,
+          totalVisits: 0,
+          uniqueVisitors: 0,
+          returningVisitors: 0,
+          resumeDownloads: 0,
+          contactEnquiries: 0,
+          totalEngagementSeconds: 0,
+          sessionCount: 0,
+          pageCounts: {},
+          projectViews: {},
+          deviceCounts: {},
+          browserCounts: {},
+          sourceCounts: {},
+          countryCounts: {}
+        };
+        byDay.set(dateKey, existing);
+        visitorsByDay.set(dateKey, new Set<string>());
+      }
+      return existing;
+    };
+
+    for (const docSnap of evSnap.docs) {
+      const ev = docSnap.data();
+      const ts = Number(ev['timestampMs'] ?? Date.now());
+      const dateKey = new Date(ts).toISOString().slice(0, 10);
+      const day = ensureDay(dateKey);
+      const visitorSet = visitorsByDay.get(dateKey)!;
+      const vid = String(ev['anonymousVisitorId'] ?? '');
+      const eventName = String(ev['eventName'] ?? '');
+      const pagePath = String(ev['pagePath'] ?? '/');
+      const device = String(ev['deviceCategory'] ?? 'desktop');
+      const browser = String(ev['browser'] ?? 'Other');
+
+      if (eventName === 'page_view') {
+        day.pageViews += 1;
+        day.pageCounts[pagePath] = (day.pageCounts[pagePath] ?? 0) + 1;
+      } else if (eventName === 'project_view' && ev['projectSlug']) {
+        const slug = String(ev['projectSlug']);
+        day.projectViews[slug] = (day.projectViews[slug] ?? 0) + 1;
+      } else if (eventName === 'resume_download') {
+        day.resumeDownloads += 1;
+      } else if (eventName === 'contact_form_submit') {
+        day.contactEnquiries += 1;
+      } else if (eventName === 'session_end' && ev['engagementSeconds']) {
+        day.totalEngagementSeconds += Number(ev['engagementSeconds'] ?? 0);
+        day.sessionCount += 1;
+      } else if (eventName === 'session_start') {
+        day.totalVisits += 1;
+        day.deviceCounts[device] = (day.deviceCounts[device] ?? 0) + 1;
+        day.browserCounts[browser] = (day.browserCounts[browser] ?? 0) + 1;
+        const src = String(ev['utmSource'] ?? ev['referrer'] ?? 'Direct');
+        day.sourceCounts[src] = (day.sourceCounts[src] ?? 0) + 1;
+        if (vid && !visitorSet.has(vid)) {
+          visitorSet.add(vid);
+          day.uniqueVisitors += 1;
+          if (allSeenVisitors.has(vid)) {
+            day.returningVisitors += 1;
+          }
+          allSeenVisitors.add(vid);
+        }
+      }
+    }
+
+    return Array.from(byDay.values()).sort((a, b) => a.date.localeCompare(b.date));
   }
 
   async getPaginatedVisitorEvents(
