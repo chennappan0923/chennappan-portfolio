@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#0B0F19"/>
+  <rect x="48" y="48" width="1104" height="534" rx="24" fill="#151D2B" stroke="#38BDF8" stroke-opacity="0.28" stroke-width="2"/>
+  <text x="96" y="160" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="22" font-weight="600">DEVELOPER PORTFOLIO</text>
+  <text x="96" y="245" fill="#F8FAFC" font-family="Inter, sans-serif" font-size="68" font-weight="800">CHENNAPPAN</text>
+  <text x="96" y="315" fill="#818CF8" font-family="Inter, sans-serif" font-size="36" font-weight="600">SQL Server &amp; .NET Backend Developer</text>
+  <text x="96" y="385" fill="#94A3B8" font-family="Inter, sans-serif" font-size="24">3+ Years Experience • Microsoft SQL Server 2019 • T-SQL • ASP.NET Core Web API • Dapper • Angular</text>
+  <rect x="96" y="450" width="260" height="56" rx="12" fill="#111827" stroke="#38BDF8" stroke-opacity="0.35"/>
+  <text x="226" y="485" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="20" font-weight="600">90s -&gt; 10s Tuning</text>
+  <rect x="380" y="450" width="240" height="56" rx="12" fill="#111827" stroke="#818CF8" stroke-opacity="0.35"/>
+  <text x="500" y="485" text-anchor="middle" fill="#818CF8" font-family="JetBrains Mono, monospace" font-size="20" font-weight="600">100+ REST APIs</text>
+  <rect x="644" y="450" width="250" height="56" rx="12" fill="#111827" stroke="#22C55E" stroke-opacity="0.35"/>
+  <text x="769" y="485" text-anchor="middle" fill="#22C55E" font-family="JetBrains Mono, monospace" font-size="20" font-weight="600">30M+ Row DBs</text>
+</svg>

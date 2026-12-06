@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "presence": {
+      "sessions": {
+        ".read": "auth != null && auth.token.admin === true && auth.token.email_verified === true && auth.token.email === 'chennaoct111020@gmail.com'",
+        "$sessionId": {
+          ".write": "!newData.exists() || (newData.hasChildren(['sessionId', 'anonymousVisitorId', 'currentPage', 'deviceCategory', 'online', 'lastActivityMs']) && newData.child('sessionId').val() === $sessionId && newData.child('currentPage').isString() && newData.child('currentPage').val().length <= 150 && newData.child('deviceCategory').val().matches(/^(desktop|tablet|mobile)$/) && newData.child('online').isBoolean())"
+        }
+      }
+    }
+  }
+}

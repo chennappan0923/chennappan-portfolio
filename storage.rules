@@ -1,0 +1,28 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.admin == true
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'chennaoct111020@gmail.com';
+    }
+
+    // Publicly downloadable resume PDF and portfolio images
+    match /public/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && (
+          request.resource.contentType == 'application/pdf'
+          || request.resource.contentType.matches('image/(png|jpeg|webp|svg\\+xml)')
+        );
+    }
+
+    // Deny access to any non-public storage path
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

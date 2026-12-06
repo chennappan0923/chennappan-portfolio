@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>/</loc><priority>1.0</priority></url>
+  <url><loc>/about</loc><priority>0.8</priority></url>
+  <url><loc>/skills</loc><priority>0.8</priority></url>
+  <url><loc>/experience</loc><priority>0.9</priority></url>
+  <url><loc>/projects</loc><priority>0.9</priority></url>
+  <url><loc>/projects/multi-branch-retail-pos-erp</loc><priority>0.8</priority></url>
+  <url><loc>/projects/sql-server-performance-optimization</loc><priority>0.8</priority></url>
+  <url><loc>/projects/external-fiscalization-integration</loc><priority>0.8</priority></url>
+  <url><loc>/projects/medical-insurance-claim-management</loc><priority>0.7</priority></url>
+  <url><loc>/education</loc><priority>0.7</priority></url>
+  <url><loc>/contact</loc><priority>0.9</priority></url>
+  <url><loc>/privacy</loc><priority>0.4</priority></url>
+</urlset>
