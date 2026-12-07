@@ -60,6 +60,19 @@ export class PortfolioService {
     return this.projects().find((p) => p.slug === slug);
   }
 
+  getMailtoHref(subject = 'Portfolio Enquiry - Chennappan'): string {
+    const email = this.settings().email.trim();
+    return `mailto:${email}?subject=${encodeURIComponent(subject)}`;
+  }
+
+  getWhatsAppHref(
+    text = 'Hi Chennappan, I reviewed your SQL Server & .NET Developer portfolio and would like to connect.'
+  ): string {
+    const raw = (this.settings().whatsappNumber || this.settings().phone || '').replace(/\D/g, '');
+    const normalized = raw.length === 10 ? `91${raw}` : raw;
+    return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
+  }
+
   private async fetchAllPublicCollections(): Promise<void> {
     this.loading.set(true);
     try {

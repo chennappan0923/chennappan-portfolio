@@ -34,7 +34,9 @@ describe('Router & Component Integration Suite', () => {
       loadedFromFirestore: () => false,
       loadPublicPortfolio: vi.fn().mockResolvedValue(undefined),
       getProjectBySlug: (slug: string) =>
-        TestBed.inject(PortfolioService).projects().find((p) => p.slug === slug)
+        TestBed.inject(PortfolioService).projects().find((p) => p.slug === slug),
+      getMailtoHref: () => 'mailto:chennaoct111020@gmail.com',
+      getWhatsAppHref: () => 'https://wa.me/916369042612'
     };
 
     TestBed.resetTestingModule();

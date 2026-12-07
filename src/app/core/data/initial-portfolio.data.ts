@@ -24,6 +24,8 @@ export const INITIAL_WEBSITE_SETTINGS: WebsiteSettings = {
   email: 'chennaoct111020@gmail.com',
   phone: '6369042612',
   showPhonePublicly: true,
+  whatsappNumber: '916369042612',
+  showWhatsApp: true,
   location: 'Chennai, India',
   linkedinUrl: 'https://www.linkedin.com/in/chennappan11/',
   githubUrl: 'https://github.com/chennappan0923',

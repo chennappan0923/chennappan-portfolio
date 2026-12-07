@@ -33,11 +33,21 @@ import { IconComponent } from './icon.component';
         <div class="footer-col">
           <h4>Connect</h4>
           <a
-            [href]="'mailto:' + portfolio.settings().email"
+            [href]="portfolio.getMailtoHref()"
             (click)="track('email_click', 'footer')"
           >
             <app-icon name="mail" [size]="14" /> {{ portfolio.settings().email }}
           </a>
+          @if (portfolio.settings().showWhatsApp !== false) {
+            <a
+              [href]="portfolio.getWhatsAppHref()"
+              target="_blank"
+              rel="noopener noreferrer"
+              (click)="track('external_link_click', 'whatsapp_footer')"
+            >
+              <app-icon name="whatsapp" [size]="14" /> WhatsApp
+            </a>
+          }
           <a
             [href]="portfolio.settings().linkedinUrl"
             target="_blank"
@@ -159,7 +169,10 @@ export class FooterComponent {
   private readonly analytics = inject(AnalyticsService);
   readonly currentYear = new Date().getFullYear();
 
-  track(eventName: 'email_click' | 'linkedin_click' | 'github_click', label: string): void {
+  track(
+    eventName: 'email_click' | 'linkedin_click' | 'github_click' | 'external_link_click',
+    label: string
+  ): void {
     void this.analytics.trackEvent(eventName, { label });
   }
 }

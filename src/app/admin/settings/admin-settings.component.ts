@@ -49,7 +49,7 @@ import { SeoService } from '../../core/services/seo.service';
           <textarea rows="6" class="form-control" formControlName="aboutText"></textarea>
         </div>
 
-        <div class="grid-3">
+        <div class="grid-4">
           <div class="form-group">
             <label class="form-label">Public Email *</label>
             <input type="email" class="form-control" formControlName="email" />
@@ -57,6 +57,10 @@ import { SeoService } from '../../core/services/seo.service';
           <div class="form-group">
             <label class="form-label">Phone</label>
             <input class="form-control" formControlName="phone" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">WhatsApp Number (with country code)</label>
+            <input class="form-control" formControlName="whatsappNumber" placeholder="916369042612" />
           </div>
           <div class="form-group">
             <label class="form-label">Location</label>
@@ -95,6 +99,7 @@ import { SeoService } from '../../core/services/seo.service';
         <div class="toggles">
           <label class="check-label"><input type="checkbox" formControlName="availabilityActive" /> Show Availability Badge</label>
           <label class="check-label"><input type="checkbox" formControlName="showPhonePublicly" /> Display Phone Number Publicly</label>
+          <label class="check-label"><input type="checkbox" formControlName="showWhatsApp" /> Enable WhatsApp Integration</label>
         </div>
 
         <div class="grid-2">
@@ -155,12 +160,14 @@ export class AdminSettingsComponent implements OnInit {
     aboutText: [''],
     email: ['', [Validators.required, Validators.email]],
     phone: [''],
+    whatsappNumber: ['916369042612'],
     location: [''],
     linkedinUrl: [''],
     githubUrl: [''],
     availabilityStatus: [''],
     availabilityActive: [true],
     showPhonePublicly: [true],
+    showWhatsApp: [true],
     profilePhotoUrl: [''],
     seoTitle: [''],
     seoDescription: [''],
@@ -187,12 +194,14 @@ export class AdminSettingsComponent implements OnInit {
       aboutText: s.aboutParagraphs.join('\n\n'),
       email: s.email,
       phone: s.phone,
+      whatsappNumber: s.whatsappNumber ?? '916369042612',
       location: s.location,
       linkedinUrl: s.linkedinUrl,
       githubUrl: s.githubUrl,
       availabilityStatus: s.availabilityStatus,
       availabilityActive: s.availabilityActive,
       showPhonePublicly: s.showPhonePublicly,
+      showWhatsApp: s.showWhatsApp ?? true,
       profilePhotoUrl: s.profilePhotoUrl,
       seoTitle: s.seoTitle,
       seoDescription: s.seoDescription,
@@ -231,6 +240,8 @@ export class AdminSettingsComponent implements OnInit {
         email: v.email.trim(),
         phone: v.phone.trim(),
         showPhonePublicly: v.showPhonePublicly,
+        whatsappNumber: v.whatsappNumber.trim(),
+        showWhatsApp: v.showWhatsApp,
         location: v.location.trim(),
         linkedinUrl: v.linkedinUrl.trim(),
         githubUrl: v.githubUrl.trim(),

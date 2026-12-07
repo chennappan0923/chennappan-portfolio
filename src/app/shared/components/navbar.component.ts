@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AnalyticsService } from '../../core/services/analytics.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
+import { ResumePreviewService } from '../../core/services/resume-preview.service';
 import { IconComponent } from './icon.component';
 import { ThemeToggleComponent } from './theme-toggle.component';
 
@@ -35,17 +36,14 @@ import { ThemeToggleComponent } from './theme-toggle.component';
         </nav>
 
         <div class="nav-actions">
-          <a
-            [href]="portfolio.settings().resumeUrl"
-            [download]="portfolio.settings().resumeFileName"
-            target="_blank"
-            rel="noopener"
+          <button
+            type="button"
             class="btn btn-secondary btn-sm hide-mobile"
-            (click)="onResumeDownload()"
+            (click)="onOpenResumePreview('navbar')"
           >
-            <app-icon name="download" [size]="15" />
+            <app-icon name="file-text" [size]="15" />
             <span>Resume</span>
-          </a>
+          </button>
 
           <app-theme-toggle />
 
@@ -74,17 +72,14 @@ import { ThemeToggleComponent } from './theme-toggle.component';
               {{ item.label }}
             </a>
           }
-          <a
-            [href]="portfolio.settings().resumeUrl"
-            [download]="portfolio.settings().resumeFileName"
-            target="_blank"
-            rel="noopener"
+          <button
+            type="button"
             class="btn btn-primary btn-sm mobile-resume"
-            (click)="mobileOpen.set(false); onResumeDownload()"
+            (click)="mobileOpen.set(false); onOpenResumePreview('navbar_mobile')"
           >
-            <app-icon name="download" [size]="16" />
-            <span>Download Resume</span>
-          </a>
+            <app-icon name="file-text" [size]="16" />
+            <span>Preview &amp; Download Resume</span>
+          </button>
         </nav>
       }
     </header>
@@ -218,6 +213,7 @@ import { ThemeToggleComponent } from './theme-toggle.component';
 export class NavbarComponent {
   readonly portfolio = inject(PortfolioService);
   private readonly analytics = inject(AnalyticsService);
+  private readonly resumePreview = inject(ResumePreviewService);
 
   readonly mobileOpen = signal(false);
 
@@ -235,7 +231,8 @@ export class NavbarComponent {
     void this.analytics.trackEvent('navigation_click', { label });
   }
 
-  onResumeDownload(): void {
-    void this.analytics.trackEvent('resume_download', { label: 'navbar' });
+  onOpenResumePreview(label: string): void {
+    this.resumePreview.open();
+    void this.analytics.trackEvent('navigation_click', { label: `resume_preview_${label}` });
   }
 }

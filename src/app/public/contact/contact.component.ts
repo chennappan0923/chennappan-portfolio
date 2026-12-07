@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AnalyticsService } from '../../core/services/analytics.service';
 import { ContactService } from '../../core/services/contact.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
+import { ResumePreviewService } from '../../core/services/resume-preview.service';
 import { SeoService } from '../../core/services/seo.service';
 import { IconComponent } from '../../shared/components/icon.component';
 
@@ -127,16 +128,32 @@ import { IconComponent } from '../../shared/components/icon.component';
               <h2>Direct Channels</h2>
 
               <a
-                [href]="'mailto:' + portfolio.settings().email"
+                [href]="portfolio.getMailtoHref()"
                 class="channel-row"
                 (click)="track('email_click', 'contact_page')"
               >
                 <span class="channel-icon"><app-icon name="mail" [size]="18" /></span>
                 <div>
-                  <small>Email</small>
+                  <small>Email (Direct)</small>
                   <strong>{{ portfolio.settings().email }}</strong>
                 </div>
               </a>
+
+              @if (portfolio.settings().showWhatsApp !== false) {
+                <a
+                  [href]="portfolio.getWhatsAppHref()"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="channel-row"
+                  (click)="track('external_link_click', 'whatsapp_contact')"
+                >
+                  <span class="channel-icon whatsapp-icon"><app-icon name="whatsapp" [size]="18" /></span>
+                  <div>
+                    <small>WhatsApp Chat</small>
+                    <strong>Message on WhatsApp</strong>
+                  </div>
+                </a>
+              }
 
               @if (portfolio.settings().showPhonePublicly && portfolio.settings().phone) {
                 <a [href]="'tel:' + portfolio.settings().phone" class="channel-row">
@@ -176,18 +193,15 @@ import { IconComponent } from '../../shared/components/icon.component';
                 </div>
               </a>
 
-              <a
-                [href]="portfolio.settings().resumeUrl"
-                [download]="portfolio.settings().resumeFileName"
-                target="_blank"
-                rel="noopener"
+              <button
+                type="button"
                 class="btn btn-secondary"
                 style="width: 100%; margin-top: 0.5rem;"
-                (click)="track('resume_download', 'contact_page')"
+                (click)="openResumePreview()"
               >
-                <app-icon name="download" [size]="16" />
-                <span>Download Resume (PDF)</span>
-              </a>
+                <app-icon name="file-text" [size]="16" />
+                <span>Preview &amp; Download Resume</span>
+              </button>
             </div>
           </aside>
         </div>
@@ -273,6 +287,7 @@ export class ContactComponent implements OnInit {
   readonly portfolio = inject(PortfolioService);
   readonly contactService = inject(ContactService);
   private readonly analytics = inject(AnalyticsService);
+  private readonly resumePreview = inject(ResumePreviewService);
   private readonly seo = inject(SeoService);
 
   readonly feedback = signal<{ success: boolean; message: string } | null>(null);
@@ -322,7 +337,15 @@ export class ContactComponent implements OnInit {
     }
   }
 
-  track(eventName: 'email_click' | 'linkedin_click' | 'github_click' | 'resume_download', label: string): void {
+  openResumePreview(): void {
+    this.resumePreview.open();
+    void this.analytics.trackEvent('navigation_click', { label: 'resume_preview_contact' });
+  }
+
+  track(
+    eventName: 'email_click' | 'linkedin_click' | 'github_click' | 'resume_download' | 'external_link_click',
+    label: string
+  ): void {
     void this.analytics.trackEvent(eventName, { label });
   }
 }

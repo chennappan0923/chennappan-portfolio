@@ -7,6 +7,8 @@ export interface WebsiteSettings {
   email: string;
   phone: string;
   showPhonePublicly: boolean;
+  whatsappNumber?: string;
+  showWhatsApp?: boolean;
   location: string;
   linkedinUrl: string;
   githubUrl: string;

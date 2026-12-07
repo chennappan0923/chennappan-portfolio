@@ -72,7 +72,10 @@ import { IconComponent } from '../../shared/components/icon.component';
             <div class="meta-list">
               <div><app-icon name="map-pin" [size]="15" /> {{ portfolio.settings().location }}</div>
               <div><app-icon name="briefcase" [size]="15" /> 3+ Years Experience</div>
-              <div><app-icon name="mail" [size]="15" /> {{ portfolio.settings().email }}</div>
+              <div>
+                <app-icon name="mail" [size]="15" />
+                <a [href]="portfolio.getMailtoHref()">{{ portfolio.settings().email }}</a>
+              </div>
             </div>
             <div class="aside-actions">
               <a routerLink="/projects" class="btn btn-primary btn-sm">Explore Projects</a>

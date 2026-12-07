@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { SKILL_CATEGORIES } from '../../core/data/initial-portfolio.data';
 import { AnalyticsService } from '../../core/services/analytics.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
+import { ResumePreviewService } from '../../core/services/resume-preview.service';
 import { SeoService } from '../../core/services/seo.service';
 import { BarChartComponent, BarChartDatum } from '../../shared/components/charts/bar-chart.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -36,17 +37,14 @@ import { IconComponent } from '../../shared/components/icon.component';
               <span>View Projects</span>
               <app-icon name="arrow-right" [size]="18" />
             </a>
-            <a
-              [href]="settings().resumeUrl"
-              [download]="settings().resumeFileName"
-              target="_blank"
-              rel="noopener"
+            <button
+              type="button"
               class="btn btn-secondary btn-lg"
-              (click)="track('resume_download', 'hero')"
+              (click)="openResumePreview()"
             >
-              <app-icon name="download" [size]="18" />
-              <span>Download Resume</span>
-            </a>
+              <app-icon name="file-text" [size]="18" />
+              <span>View &amp; Download Resume</span>
+            </button>
             <a routerLink="/contact" class="btn btn-ghost btn-lg">
               <app-icon name="mail" [size]="18" />
               <span>Contact Me</span>
@@ -75,13 +73,25 @@ import { IconComponent } from '../../shared/components/icon.component';
               <span>GitHub</span>
             </a>
             <a
-              [href]="'mailto:' + settings().email"
+              [href]="portfolio.getMailtoHref()"
               class="social-link"
               (click)="track('email_click', 'hero')"
             >
               <app-icon name="mail" [size]="16" />
               <span>{{ settings().email }}</span>
             </a>
+            @if (settings().showWhatsApp !== false) {
+              <a
+                [href]="portfolio.getWhatsAppHref()"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="social-link whatsapp-link"
+                (click)="track('external_link_click', 'whatsapp_hero')"
+              >
+                <app-icon name="whatsapp" [size]="16" />
+                <span>WhatsApp</span>
+              </a>
+            }
           </div>
         </div>
 
@@ -474,6 +484,7 @@ import { IconComponent } from '../../shared/components/icon.component';
 export class HomeComponent implements OnInit {
   readonly portfolio = inject(PortfolioService);
   private readonly analytics = inject(AnalyticsService);
+  private readonly resumePreview = inject(ResumePreviewService);
   private readonly seo = inject(SeoService);
 
   readonly settings = this.portfolio.settings;
@@ -526,7 +537,15 @@ export class HomeComponent implements OnInit {
     ];
   }
 
-  track(eventName: 'resume_download' | 'linkedin_click' | 'github_click' | 'email_click', label: string): void {
+  openResumePreview(): void {
+    this.resumePreview.open();
+    void this.analytics.trackEvent('navigation_click', { label: 'resume_preview_hero' });
+  }
+
+  track(
+    eventName: 'resume_download' | 'linkedin_click' | 'github_click' | 'email_click' | 'external_link_click',
+    label: string
+  ): void {
     void this.analytics.trackEvent(eventName, { label });
   }
 }

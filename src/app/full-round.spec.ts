@@ -10,8 +10,10 @@ import { AdminNotificationRecord, LiveVisitorPresence } from './core/models/anal
 import { AdminDataService } from './core/services/admin-data.service';
 import { AnalyticsService } from './core/services/analytics.service';
 import { ContactService } from './core/services/contact.service';
+import { ResumePreviewService } from './core/services/resume-preview.service';
 import { ContactComponent } from './public/contact/contact.component';
 import { HomeComponent } from './public/home/home.component';
+import { ResumePreviewModalComponent } from './shared/components/resume-preview-modal.component';
 import { AdminLayoutComponent } from './shared/layouts/admin-layout.component';
 
 describe('Full-Round Portfolio QA: Public + Admin + Visitor Notifications', () => {
@@ -20,13 +22,14 @@ describe('Full-Round Portfolio QA: Public + Admin + Visitor Notifications', () =
     sessionStorage.clear();
   });
 
-  it('PUBLIC FLOW: fires session_start + page_view on visit, tracks resume download & contact submission', async () => {
+  it('PUBLIC FLOW: fires session_start + page_view on visit, opens resume preview, mailto & WhatsApp links, and submits contact', async () => {
     await TestBed.configureTestingModule({
-      imports: [HomeComponent, ContactComponent],
+      imports: [HomeComponent, ContactComponent, ResumePreviewModalComponent],
       providers: [provideRouter(routes)]
     }).compileComponents();
 
     const analytics = TestBed.inject(AnalyticsService);
+    const resumePreview = TestBed.inject(ResumePreviewService);
     const trackSpy = vi.spyOn(analytics, 'trackEvent').mockResolvedValue();
 
     // 1. Visitor arrives on public portfolio
@@ -39,13 +42,31 @@ describe('Full-Round Portfolio QA: Public + Admin + Visitor Notifications', () =
     analytics.grantConsent();
     expect(trackSpy).not.toHaveBeenCalledWith('session_start', expect.anything());
 
-    // 3. Clicking Resume Download in Hero triggers resume_download
+    // 3. Clicking Resume in Hero opens Resume Preview Modal, and Download inside modal tracks resume_download
     const homeFixture = TestBed.createComponent(HomeComponent);
+    const modalFixture = TestBed.createComponent(ResumePreviewModalComponent);
     homeFixture.detectChanges();
-    const resumeLink = homeFixture.nativeElement.querySelector('a[download]') as HTMLAnchorElement;
-    expect(resumeLink.getAttribute('href')).toContain('Chennappan_Resume.pdf');
-    resumeLink.click();
-    expect(trackSpy).toHaveBeenCalledWith('resume_download', { label: 'hero' });
+    modalFixture.detectChanges();
+
+    const previewBtn = Array.from(
+      homeFixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>
+    ).find((b) => b.textContent?.includes('Resume'))!;
+    expect(previewBtn).toBeTruthy();
+    previewBtn.click();
+    modalFixture.detectChanges();
+    expect(resumePreview.isOpen()).toBe(true);
+    expect(modalFixture.nativeElement.querySelector('iframe.pdf-frame')).toBeTruthy();
+
+    const downloadLink = modalFixture.nativeElement.querySelector('a[download]') as HTMLAnchorElement;
+    expect(downloadLink.getAttribute('href')).toContain('Chennappan_Resume.pdf');
+    downloadLink.click();
+    expect(trackSpy).toHaveBeenCalledWith('resume_download', { label: 'preview_download' });
+
+    // Verify direct mailto & WhatsApp hrefs
+    const mailLink = homeFixture.nativeElement.querySelector('a[href^="mailto:"]') as HTMLAnchorElement;
+    expect(mailLink.getAttribute('href')).toContain('mailto:chennaoct111020@gmail.com');
+    const waLink = homeFixture.nativeElement.querySelector('a[href^="https://wa.me/"]') as HTMLAnchorElement;
+    expect(waLink.getAttribute('href')).toContain('https://wa.me/916369042612');
 
     // 4. Submitting Contact form triggers contact_form_submit via ContactService
     const contactService = TestBed.inject(ContactService);
