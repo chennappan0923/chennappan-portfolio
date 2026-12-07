@@ -62,6 +62,10 @@ import { IconComponent } from './icon.component';
               class="pdf-frame"
             ></iframe>
           </div>
+
+          <footer class="modal-foot">
+            <span>On mobile browsers that block inline PDF viewers, use <strong>Open Tab</strong> or <strong>Download PDF</strong> above.</span>
+          </footer>
         </div>
       </div>
     }
@@ -134,6 +138,14 @@ import { IconComponent } from './icon.component';
         width: 100%;
         height: 100%;
         border: none;
+      }
+      .modal-foot {
+        padding: var(--space-2) var(--space-4);
+        font-size: var(--text-xs);
+        color: var(--text-muted);
+        background: var(--bg-secondary);
+        border-top: 1px solid var(--border-subtle);
+        text-align: center;
       }
     `
   ]
