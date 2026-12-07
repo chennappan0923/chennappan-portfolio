@@ -14,7 +14,13 @@ import { ThemeToggleComponent } from './theme-toggle.component';
     <header class="navbar">
       <div class="container navbar-inner">
         <a routerLink="/" class="brand" (click)="onNavClick('brand_home')">
-          <span class="brand-mark mono">CN</span>
+          <img
+            [src]="portfolio.settings().profilePhotoUrl"
+            [alt]="portfolio.settings().displayName"
+            class="brand-avatar"
+            width="38"
+            height="38"
+          />
           <span class="brand-text">
             <strong>{{ portfolio.settings().displayName }}</strong>
             <small>SQL Server &amp; .NET</small>
@@ -108,18 +114,14 @@ import { ThemeToggleComponent } from './theme-toggle.component';
         gap: var(--space-3);
         color: var(--text-primary);
       }
-      .brand-mark {
+      .brand-avatar {
         width: 38px;
         height: 38px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: var(--radius-md);
-        background: var(--accent-primary-soft);
-        color: var(--accent-primary);
-        border: 1px solid var(--border-strong);
-        font-weight: 700;
-        font-size: var(--text-sm);
+        border-radius: var(--radius-full);
+        object-fit: cover;
+        object-position: center top;
+        border: 1.5px solid var(--accent-primary);
+        flex-shrink: 0;
       }
       .brand-text {
         display: flex;

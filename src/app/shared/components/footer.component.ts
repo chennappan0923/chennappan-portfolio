@@ -13,7 +13,13 @@ import { IconComponent } from './icon.component';
       <div class="container footer-grid">
         <div class="footer-brand">
           <div class="brand-line">
-            <span class="mono badge">CN</span>
+            <img
+              [src]="portfolio.settings().profilePhotoUrl"
+              [alt]="portfolio.settings().displayName"
+              class="footer-avatar"
+              width="32"
+              height="32"
+            />
             <strong>{{ portfolio.settings().displayName }}</strong>
           </div>
           <p class="footer-desc">
@@ -100,13 +106,14 @@ import { IconComponent } from './icon.component';
         gap: var(--space-2);
         margin-bottom: var(--space-3);
       }
-      .badge {
-        padding: 0.2rem 0.5rem;
-        border-radius: var(--radius-sm);
-        background: var(--accent-primary-soft);
-        color: var(--accent-primary);
-        font-size: var(--text-xs);
-        font-weight: 700;
+      .footer-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: var(--radius-full);
+        object-fit: cover;
+        object-position: center top;
+        border: 1px solid var(--accent-primary);
+        flex-shrink: 0;
       }
       .footer-desc {
         margin: 0;
